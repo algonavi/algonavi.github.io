@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,6 +48,12 @@
   ul.liste li:first-child { border-top: 0; }
   ul.liste li.leer { color: var(--grau); }
   .hinweis { font-size: 14px; color: var(--grau); }
+  .zeile { display: flex; gap: 8px; align-items: flex-end; }
+  .zeile button { width: auto; margin: 0 0 0 0; padding: 10px 12px; font-size: 15px; }
+  .schritt { font-size: 14px; color: var(--gruen); font-weight: 600; margin-bottom: 4px; }
+  #pin-dialog { position: fixed; inset: 0; background: rgba(5,10,15,.82); display: flex; align-items: flex-start; justify-content: center; padding: calc(env(safe-area-inset-top) + 60px) 14px 0; z-index: 10; }
+  #pin-dialog .karte { width: 100%; max-width: 420px; }
+  .knopfzeile { display: flex; gap: 8px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -56,35 +62,55 @@
 <section id="v-einrichten" hidden>
   <h1>AlgoNavi Kontrolle einrichten</h1>
   <div class="karte">
-    <p class="hinweis">Einmalig: Beide Schlüssel aus NordPass einfügen und eine PIN festlegen. Die Schlüssel bleiben nur auf diesem iPhone, mit der PIN verschlüsselt.</p>
-    <label for="r-grace">Grace-Schlüssel 3 (die lange Zeichenkette aus NordPass)</label>
-    <textarea id="r-grace" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-    <label for="r-github">GitHub-Zugang (beginnt mit github_pat_)</label>
-    <input id="r-github" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <label for="r-pin1">Neue PIN (mindestens 6 Ziffern)</label>
-    <input id="r-pin1" type="password" inputmode="numeric" autocomplete="off">
-    <label for="r-pin2">PIN wiederholen</label>
-    <input id="r-pin2" type="password" inputmode="numeric" autocomplete="off">
-    <button id="r-speichern" class="haupt">Prüfen und speichern</button>
+    <div id="r-schritt" class="schritt"></div>
+    <p class="hinweis">Einmalig, in drei Schritten. Jeder Schritt wird sofort gespeichert - du kannst zwischendurch ruhig zu NordPass wechseln. Alles bleibt nur auf diesem iPhone, mit deiner PIN verschlüsselt.</p>
+
+    <div id="r-pin-teil" hidden>
+      <label for="r-pin1">PIN festlegen (mindestens 6 Ziffern)</label>
+      <input id="r-pin1" type="password" inputmode="numeric" autocomplete="off">
+      <label for="r-pin2">PIN wiederholen</label>
+      <input id="r-pin2" type="password" inputmode="numeric" autocomplete="off">
+      <button id="r-pin-ok" class="haupt">PIN speichern</button>
+    </div>
+
+    <div id="r-grace-teil" hidden>
+      <label for="r-grace">Grace-Schlüssel 3: in NordPass kopieren, dann hier einfügen</label>
+      <textarea id="r-grace" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <button id="r-grace-einfuegen">Aus der Zwischenablage einfügen</button>
+      <button id="r-grace-ok" class="haupt">Schlüssel 3 prüfen und speichern</button>
+    </div>
+
+    <div id="r-github-teil" hidden>
+      <label for="r-github">GitHub-Zugang (NordPass „Github Token Sender“, beginnt mit github_pat_)</label>
+      <input id="r-github" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="r-github-einfuegen">Aus der Zwischenablage einfügen</button>
+      <button id="r-github-ok" class="haupt">Zugang prüfen und speichern</button>
+    </div>
+
     <div id="r-meldung" class="meldung"></div>
+    <button id="r-neu" hidden>Einrichtung von vorn beginnen</button>
   </div>
 </section>
 
-<section id="v-entsperren" hidden>
-  <h1>AlgoNavi Kontrolle</h1>
+<div id="pin-dialog" hidden>
   <div class="karte">
-    <label for="e-pin">PIN</label>
-    <input id="e-pin" type="password" inputmode="numeric" autocomplete="off">
-    <button id="e-los" class="haupt">Entsperren</button>
-    <div id="e-meldung" class="meldung"></div>
+    <h2>PIN</h2>
+    <p id="d-grund" class="hinweis"></p>
+    <input id="d-pin" type="password" inputmode="numeric" autocomplete="off">
+    <div class="knopfzeile">
+      <button id="d-abbrechen">Abbrechen</button>
+      <button id="d-ok" class="haupt">OK</button>
+    </div>
+    <div id="d-meldung" class="meldung"></div>
   </div>
-</section>
+</div>
 
 <section id="v-haupt" hidden>
   <div class="kopf">
     <h1>AlgoNavi Kontrolle</h1>
-    <div style="display:flex;gap:6px"><button id="k-laden">Neu laden</button><button id="k-sperren">Sperren</button></div>
+    <div style="display:flex;gap:6px"><button id="k-laden">Neu laden</button><button id="k-sperren" hidden>Sperren</button></div>
   </div>
+  <div class="klein" style="margin:-6px 0 12px"><span id="k-zustand"></span> <span id="k-geladen"></span></div>
   <div class="reiter">
     <button id="t-notfall">Notfall</button>
     <button id="t-laufschrift">Laufschrift</button>
@@ -146,13 +172,13 @@
     </div>
     <div class="karte">
       <h2>Dieses iPhone</h2>
-      <p class="hinweis">Die App sperrt sich nach 3 Minuten ohne Bedienung. Nach 10 falschen PINs werden die Schlüssel von diesem iPhone gelöscht.</p>
+      <p class="hinweis">Ansehen geht ohne PIN. Zum Ändern (Freigabe, Probelauf, Laufschrift veröffentlichen) fragt die App nach der PIN und sperrt sich 3 Minuten danach wieder. Nach 10 falschen PINs werden die Schlüssel von diesem iPhone gelöscht.</p>
       <button id="m-loeschen" class="gefahr">Schlüssel von diesem iPhone löschen</button>
       <p id="m-fassung" class="klein" style="margin-top:14px"></p>
     </div>
   </div>
 </section>
 
-<script src="app.js"></script>
+<script src="app.js?v=1.1"></script>
 </body>
 </html>
