@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AlgoNavi">
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>AlgoNavi Kontrolle</title>
+<style>
+  :root { --hg: #0f1720; --karte: #18222e; --rand: #2a3644; --text: #e8eef4; --grau: #93a1b0; --gruen: #2fb36d; --rot: #ff5a5f; --marke: #0b5d47; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--hg); color: var(--text); font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 20px); }
+  body.beschaeftigt { cursor: progress; }
+  h1 { font-size: 22px; margin: 4px 0 14px; color: #fff; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  label { display: block; font-size: 14px; color: var(--grau); margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; font: inherit; color: var(--text); background: #0c131a; border: 1px solid var(--rand); border-radius: 10px; padding: 11px 12px; }
+  textarea { min-height: 84px; resize: vertical; }
+  button { width: 100%; font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px; margin-top: 10px; background: #253241; color: var(--text); }
+  button:disabled { opacity: .4; }
+  button.haupt { background: var(--marke); color: #fff; }
+  button.gefahr { background: #5a1d22; color: #ffd6d8; }
+  button.klein-knopf { width: auto; padding: 6px 12px; margin: 6px 0 0; font-size: 14px; font-weight: 500; }
+  .kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kopf button { width: auto; margin: 0; padding: 8px 12px; font-size: 15px; }
+  .reiter { display: flex; gap: 6px; margin-bottom: 14px; }
+  .reiter button { margin: 0; padding: 10px 6px; font-size: 15px; background: var(--karte); border: 1px solid var(--rand); }
+  .reiter button.aktiv { background: var(--marke); border-color: var(--marke); color: #fff; }
+  .reiter button.alarm { background: #7a1f25; border-color: var(--rot); color: #fff; }
+  .stand { font-weight: 700; font-size: 18px; }
+  .gruen { color: var(--gruen); } .rot { color: var(--rot); }
+  .klein { font-size: 14px; color: var(--grau); }
+  .klein.rot { color: var(--rot); }
+  .meldung { margin-top: 10px; font-size: 15px; white-space: pre-wrap; }
+  .meldung.fehler { color: var(--rot); } .meldung.gut { color: var(--gruen); }
+  ul.liste { list-style: none; margin: 0; padding: 0; }
+  ul.liste li { border-top: 1px solid var(--rand); padding: 10px 0; }
+  ul.liste li:first-child { border-top: 0; }
+  ul.liste li.leer { color: var(--grau); }
+  .hinweis { font-size: 14px; color: var(--grau); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<section id="v-einrichten" hidden>
+  <h1>AlgoNavi Kontrolle einrichten</h1>
+  <div class="karte">
+    <p class="hinweis">Einmalig: Beide Schlüssel aus NordPass einfügen und eine PIN festlegen. Die Schlüssel bleiben nur auf diesem iPhone, mit der PIN verschlüsselt.</p>
+    <label for="r-grace">Grace-Schlüssel 3 (die lange Zeichenkette aus NordPass)</label>
+    <textarea id="r-grace" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <label for="r-github">GitHub-Zugang (beginnt mit github_pat_)</label>
+    <input id="r-github" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="r-pin1">Neue PIN (mindestens 6 Ziffern)</label>
+    <input id="r-pin1" type="password" inputmode="numeric" autocomplete="off">
+    <label for="r-pin2">PIN wiederholen</label>
+    <input id="r-pin2" type="password" inputmode="numeric" autocomplete="off">
+    <button id="r-speichern" class="haupt">Prüfen und speichern</button>
+    <div id="r-meldung" class="meldung"></div>
+  </div>
+</section>
+
+<section id="v-entsperren" hidden>
+  <h1>AlgoNavi Kontrolle</h1>
+  <div class="karte">
+    <label for="e-pin">PIN</label>
+    <input id="e-pin" type="password" inputmode="numeric" autocomplete="off">
+    <button id="e-los" class="haupt">Entsperren</button>
+    <div id="e-meldung" class="meldung"></div>
+  </div>
+</section>
+
+<section id="v-haupt" hidden>
+  <div class="kopf">
+    <h1>AlgoNavi Kontrolle</h1>
+    <div style="display:flex;gap:6px"><button id="k-laden">Neu laden</button><button id="k-sperren">Sperren</button></div>
+  </div>
+  <div class="reiter">
+    <button id="t-notfall">Notfall</button>
+    <button id="t-laufschrift">Laufschrift</button>
+    <button id="t-mehr">Mehr</button>
+  </div>
+
+  <div id="s-notfall">
+    <div class="karte">
+      <div id="n-stand" class="stand">Stand wird geladen ...</div>
+      <div id="n-info" class="klein" style="margin-top:6px"></div>
+    </div>
+    <div class="karte">
+      <h2>Kunden länger freischalten</h2>
+      <p class="hinweis">Nur für den Ernstfall: Erreichen die Werkzeuge der Kunden den Lizenzserver nicht, laufen sie von selbst 72 Stunden weiter. Mit der Freigabe laufen sie länger weiter, höchstens 30 Tage. Sie gilt für alle Kunden, auch für Testkunden.</p>
+      <label for="n-tage">Wie lange sollen die Werkzeuge ohne Lizenzserver weiterlaufen?</label>
+      <select id="n-tage">
+        <option value="">– bitte auswählen –</option>
+        <option value="3">3 Tage</option>
+        <option value="7">7 Tage</option>
+        <option value="14">14 Tage</option>
+        <option value="30">30 Tage</option>
+      </select>
+      <div id="n-bis" class="klein rot" style="margin-top:8px;font-weight:600"></div>
+      <button id="n-an" class="gefahr" disabled data-gesperrt="1">Freigabe einschalten …</button>
+      <button id="n-aus" disabled data-gesperrt="1">Freigabe beenden …</button>
+      <button id="n-probe" disabled data-gesperrt="1">Probelauf: Normalzustand neu unterschreiben</button>
+      <div id="n-meldung" class="meldung"></div>
+    </div>
+  </div>
+
+  <div id="s-laufschrift" hidden>
+    <div class="karte">
+      <h2>Laufschrift-Liste</h2>
+      <div id="l-info" class="klein"></div>
+      <ul id="l-liste" class="liste"></ul>
+      <div id="l-offen" class="klein"></div>
+    </div>
+    <div class="karte">
+      <h2>Neue Mitteilung</h2>
+      <label for="l-text">Text (läuft als Laufschrift durchs Cockpit, bitte kurz halten)</label>
+      <textarea id="l-text"></textarea>
+      <div id="l-zeichen" class="klein">0 Zeichen</div>
+      <label for="l-an">An</label>
+      <select id="l-an"><option value="alle">alle Kunden</option><option value="bestimmte">bestimmte Kunden</option></select>
+      <input id="l-adressen" type="email" placeholder="E-Mail-Adressen, mit Komma getrennt" hidden autocapitalize="off" style="margin-top:8px">
+      <label for="l-bis">Gültig bis</label>
+      <input id="l-bis" type="date">
+      <button id="l-neu">Aufnehmen</button>
+    </div>
+    <button id="l-senden" class="haupt">Veröffentlichen …</button>
+    <button id="l-verwerfen">Änderungen verwerfen</button>
+    <div id="l-meldung" class="meldung"></div>
+  </div>
+
+  <div id="s-mehr" hidden>
+    <div class="karte">
+      <h2>Kommt als Nächstes</h2>
+      <p class="hinweis">Gesundheitscheck der drei Server und Besucherzahlen.</p>
+    </div>
+    <div class="karte">
+      <h2>Dieses iPhone</h2>
+      <p class="hinweis">Die App sperrt sich nach 3 Minuten ohne Bedienung. Nach 10 falschen PINs werden die Schlüssel von diesem iPhone gelöscht.</p>
+      <button id="m-loeschen" class="gefahr">Schlüssel von diesem iPhone löschen</button>
+      <p id="m-fassung" class="klein" style="margin-top:14px"></p>
+    </div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
